@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CineVault — Movie & Web Series Watchlist Manager</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Cinzel for theatrical marquee headers -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            cinema: ['Cinzel', 'serif'],
+          },
+          colors: {
+            theater: {
+              950: '#07050a',
+              900: '#100c16',
+              850: '#181222',
+              gold: '#f59e0b',
+              crimson: '#e11d48',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Rich Cinema Theater Spotlight & Velvet Backdrop */
+    body {
+      background-color: #07050a;
+      background-image:
+        radial-gradient(ellipse 85% 48% at 50% -12%, rgba(225, 29, 72, 0.24), transparent 65%),
+        radial-gradient(ellipse 60% 42% at 86% 14%, rgba(245, 158, 11, 0.16), transparent 60%),
+        radial-gradient(ellipse 52% 45% at 12% 85%, rgba(139, 92, 246, 0.13), transparent 60%),
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.015) 0px,
+          rgba(255, 255, 255, 0.015) 1px,
+          transparent 1px,
+          transparent 64px
+        );
+      background-attachment: fixed;
+    }
+
+    /* 35mm Filmstrip Sprocket Border */
+    .filmstrip-border {
+      height: 10px;
+      background-color: #09060e;
+      background-image: repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        transparent 6px,
+        rgba(245, 158, 11, 0.34) 6px,
+        rgba(245, 158, 11, 0.34) 14px,
+        transparent 14px,
+        transparent 22px
+      );
+      border-top: 1px solid rgba(245, 158, 11, 0.2);
+      border-bottom: 1px solid rgba(245, 158, 11, 0.2);
+    }
+
+    /* Hide scrollbar on horizontal filter strips while keeping touch/mouse scroll */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Card elevation transition */
+    .vault-card {
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .vault-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 14px 32px -8px rgba(245, 158, 11, 0.22), 0 6px 18px -6px rgba(225, 29, 72, 0.24);
+    }
+  </style>
+</head>
+<body class="text-stone-100 font-sans antialiased min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- Top 35mm Filmstrip Border -->
+  <div class="filmstrip-border w-full"></div>
+
+  <!-- Sticky Cinema Marquee Header -->
+  <header class="sticky top-0 z-30 bg-[#0b0812]/90 backdrop-blur-xl border-b border-amber-500/20 shadow-xl shadow-black/50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Brand Identity -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 via-rose-600 to-purple-900 p-[1.5px] shadow-lg shadow-rose-600/25">
+              <div class="w-full h-full rounded-[10px] bg-[#120d1b] flex items-center justify-center">
+                <i data-lucide="clapperboard" class="w-5 h-5 text-amber-400"></i>
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="font-cinema text-xl sm:text-2xl font-extrabold tracking-wider bg-gradient-to-r from-amber-200 via-amber-400 to-rose-400 bg-clip-text text-transparent">
+                  CINEVAULT
+                </h1>
+                <span class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                  <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+                  Box-Office Vault
+                </span>
+              </div>
+              <p class="text-xs text-stone-400 font-medium">Movies &amp; Web Series Watchlist Manager</p>
+            </div>
+          </div>
+
+          <!-- Mobile Add Title Button -->
+          <button onclick="openItemModal()" class="lg:hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-rose-600 hover:from-amber-300 hover:to-rose-500 active:scale-95 text-stone-950 text-sm font-bold shadow-lg shadow-rose-600/25 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Add</span>
+          </button>
+        </div>
+
+        <!-- Live Stats & Action Controls -->
+        <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2 sm:gap-3">
+          <div id="stats-bar" class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <!-- Dynamically rendered -->
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="openDataModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-900/90 hover:bg-stone-800 border border-amber-500/25 text-stone-200 text-xs sm:text-sm font-medium transition">
+              <i data-lucide="database" class="w-4 h-4 text-amber-400"></i>
+              <span class="hidden sm:inline">Backup / Reset</span>
+            </button>
+
+            <button onclick="openItemModal()" class="hidden lg:inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-rose-600 hover:from-amber-300 hover:to-rose-500 active:scale-95 text-stone-950 text-sm font-bold shadow-lg shadow-amber-500/20 transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add Title</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Filter & Search Control Deck -->
+    <section class="bg-[#120e1b]/85 backdrop-blur-md border border-amber-500/20 rounded-2xl p-4 sm:p-5 space-y-4 shadow-2xl shadow-black/50">
+
+      <!-- Top Row: Status, Format Type, Search, Sort & Layout -->
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <!-- Watch Status Filter -->
+          <div class="inline-flex p-1 rounded-xl bg-black/55 border border-stone-800" role="tablist" aria-label="Watch Status">
+            <button onclick="setFilter('status', 'all')" data-filter-status="all" class="status-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+              All <span id="count-status-all" class="ml-1 text-xs opacity-75"></span>
+            </button>
+            <button onclick="setFilter('status', 'to-watch')" data-filter-status="to-watch" class="status-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+              To Watch <span id="count-status-to-watch" class="ml-1 text-xs opacity-75"></span>
+            </button>
+            <button onclick="setFilter('status', 'watched')" data-filter-status="watched" class="status-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+              Watched <span id="count-status-watched" class="ml-1 text-xs opacity-75"></span>
+            </button>
+          </div>
+
+          <!-- Type Filter -->
+          <div class="inline-flex p-1 rounded-xl bg-black/55 border border-stone-800" role="tablist" aria-label="Media Type">
+            <button onclick="setFilter('type', 'all')" data-filter-type="all" class="type-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition">
+              All Types
+            </button>
+            <button onclick="setFilter('type', 'Movie')" data-filter-type="Movie" class="type-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition inline-flex items-center gap-1.5">
+              <i data-lucide="film" class="w-3.5 h-3.5"></i> Movies
+            </button>
+            <button onclick="setFilter('type', 'Web Series')" data-filter-type="Web Series" class="type-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition inline-flex items-center gap-1.5">
+              <i data-lucide="tv" class="w-3.5 h-3.5"></i> Web Series
+            </button>
+          </div>
+        </div>
+
+        <!-- Search, Sort & View Mode -->
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+          <div class="relative flex-1 sm:w-64">
+            <i data-lucide="search" class="w-4 h-4 text-amber-400/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              id="search-input"
+              type="text"
+              placeholder="Search title, genre, note..."
+              oninput="handleSearch(this.value)"
+              class="w-full pl-9 pr-8 py-2 rounded-xl bg-black/55 border border-stone-800 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 text-sm text-stone-100 placeholder-stone-500 outline-none transition"
+            />
+            <button id="clear-search-btn" onclick="clearSearch()" title="Clear search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <select id="sort-select" onchange="setSort(this.value)" class="px-3 py-2 rounded-xl bg-black/55 border border-stone-800 focus:border-amber-500 text-xs sm:text-sm text-stone-200 outline-none cursor-pointer">
+            <option value="default">Sort: List Order</option>
+            <option value="unwatched-first">Sort: To Watch First</option>
+            <option value="watched-first">Sort: Watched First</option>
+            <option value="az">Sort: Title A → Z</option>
+            <option value="za">Sort: Title Z → A</option>
+          </select>
+
+          <div class="inline-flex p-1 rounded-xl bg-black/55 border border-stone-800">
+            <button onclick="setViewMode('grid')" id="view-grid-btn" title="Card Grid View" class="p-1.5 rounded-lg transition">
+              <i data-lucide="layout-grid" class="w-4 h-4"></i>
+            </button>
+            <button onclick="setViewMode('list')" id="view-list-btn" title="Compact List View" class="p-1.5 rounded-lg transition">
+              <i data-lucide="list" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="border-t border-amber-500/15"></div>
+
+      <!-- Cinema Industries Row (Includes South Movies & Marathi Movies) -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-amber-300/90 flex items-center gap-1.5">
+            <i data-lucide="spotlight" class="w-3.5 h-3.5 text-amber-400"></i>
+            Cinema Industries (Hollywood, Bollywood, South Movies, Marathi Movies &amp; World)
+          </span>
+          <button id="reset-filters-btn" onclick="resetAllFilters()" class="hidden text-xs text-amber-400 hover:text-amber-300 font-medium inline-flex items-center gap-1">
+            <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Reset Filters
+          </button>
+        </div>
+        <div id="industry-tabs" class="flex flex-wrap gap-2">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Language Filter Bar with Live Counts -->
+      <div class="space-y-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-stone-400 flex items-center gap-1.5">
+          <i data-lucide="languages" class="w-3.5 h-3.5 text-rose-400"></i>
+          Languages
+        </span>
+        <div id="language-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Genre Filter Bar -->
+      <div class="space-y-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-stone-400 flex items-center gap-1.5">
+          <i data-lucide="ticket" class="w-3.5 h-3.5 text-amber-400"></i>
+          Genres
+        </span>
+        <div id="genre-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Summary & Active Filter Chips -->
+    <div class="flex items-center justify-between gap-3 px-1">
+      <p id="results-summary" class="text-sm text-stone-400 font-medium">
+        Showing <span class="text-amber-300 font-semibold">0</span> titles
+      </p>
+      <div id="active-filter-badges" class="hidden sm:flex flex-wrap items-center gap-1.5"></div>
+    </div>
+
+    <!-- Items Container -->
+    <div id="items-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+      <!-- Populated dynamically -->
+    </div>
+
+    <!-- Empty State -->
+    <div id="empty-state" class="hidden flex-col items-center justify-center text-center py-16 px-4 bg-[#120e1b]/65 border border-dashed border-amber-500/25 rounded-2xl">
+      <div class="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-center mb-4 text-amber-400">
+        <i data-lucide="film" class="w-7 h-7"></i>
+      </div>
+      <h3 class="text-lg font-bold text-stone-200 mb-1">No matching titles found</h3>
+      <p class="text-sm text-stone-400 max-w-md mb-5">
+        Adjust your search query or reset active industry, language, genre, or watch-status filters.
+      </p>
+      <button onclick="resetAllFilters()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-rose-600 text-stone-950 text-sm font-bold transition">
+        Reset All Filters
+      </button>
+    </div>
+  </main>
+
+  <!-- Footer & Bottom Filmstrip -->
+  <footer class="border-t border-amber-500/15 py-5 mt-10 bg-black/45">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-400">
+      <p class="flex items-center gap-1.5">
+        <i data-lucide="popcorn" class="w-3.5 h-3.5 text-amber-400"></i>
+        <span>CineVault Theater Edition • Saved automatically in browser storage</span>
+      </p>
+      <p id="footer-stats">117 Titles Pre-loaded</p>
+    </div>
+  </footer>
+  <div class="filmstrip-border w-full"></div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 1: ADD / EDIT TITLE                                               -->
+  <!-- ======================================================================= -->
+  <div id="item-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div class="bg-[#14101e] border border-amber-500/30 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-amber-500/20 sticky top-0 bg-[#14101e] z-10">
+        <h2 id="modal-title" class="text-lg font-bold text-white flex items-center gap-2">
+          <i data-lucide="plus-circle" class="w-5 h-5 text-amber-400"></i>
+          <span>Add Title</span>
+        </h2>
+        <button onclick="closeItemModal()" class="p-1.5 rounded-lg text-stone-400 hover:text-white hover:bg-stone-800 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="item-form" onsubmit="saveItemForm(event)" class="p-6 space-y-4">
+        <input type="hidden" id="form-id" />
+
+        <div>
+          <label for="form-title" class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-1.5">
+            Title *
+          </label>
+          <input
+            id="form-title"
+            type="text"
+            required
+            placeholder="Enter movie or web series name..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-black/55 border border-stone-800 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 text-sm text-white outline-none"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="form-type" class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-1.5">
+              Format
+            </label>
+            <select id="form-type" class="w-full px-3.5 py-2.5 rounded-xl bg-black/55 border border-stone-800 focus:border-amber-500 text-sm text-white outline-none">
+              <option value="Movie">Movie</option>
+              <option value="Web Series">Web Series</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="form-status" class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-1.5">
+              Watch Status
+            </label>
+            <select id="form-status" class="w-full px-3.5 py-2.5 rounded-xl bg-black/55 border border-stone-800 focus:border-amber-500 text-sm text-white outline-none">
+              <option value="to-watch">To Watch</option>
+              <option value="watched">Watched ✓</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="form-industry" class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-1.5">
+              Cinema Industry
+            </label>
+            <select id="form-industry" onchange="applyIndustryLanguageDefault(this.value)" class="w-full px-3.5 py-2.5 rounded-xl bg-black/55 border border-stone-800 focus:border-amber-500 text-sm text-white outline-none">
+              <option value="Hollywood">Hollywood</option>
+              <option value="Bollywood">Bollywood</option>
+              <option value="South Movies">South Movies</option>
+              <option value="Marathi Movies">Marathi Movies</option>
+              <option value="World & Regional">World &amp; Regional</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="form-language" class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-1.5">
+              Language *
+            </label>
+            <input
+              id="form-language"
+              list="language-datalist"
+              type="text"
+              required
+              placeholder="e.g., Marathi, Tamil, Malayalam, Hindi..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-black/55 border border-stone-800 focus:border-amber-500 text-sm text-white outline-none"
+            />
+            <datalist id="language-datalist">
+              <option value="English"></option>
+              <option value="Hindi"></option>
+              <option value="Tamil"></option>
+              <option value="Malayalam"></option>
+              <option value="Telugu"></option>
+              <option value="Kannada"></option>
+              <option value="Marathi"></option>
+              <option value="Manipuri"></option>
+              <option value="Korean"></option>
+              <option value="German"></option>
+              <option value="Spanish"></option>
+              <option value="Russian"></option>
+              <option value="French"></option>
+              <option value="Japanese"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2">
+            Genres
+          </label>
+          <div id="form-genres-grid" class="flex flex-wrap gap-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <div>
+          <label for="form-note" class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-1.5">
+            Notes (Optional)
+          </label>
+          <input
+            id="form-note"
+            type="text"
+            placeholder="e.g., Explanation, Franchise, Season info..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-black/55 border border-stone-800 focus:border-amber-500 text-sm text-white outline-none"
+          />
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-stone-800">
+          <button type="button" onclick="closeItemModal()" class="px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-sm font-medium transition">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-rose-600 hover:from-amber-300 hover:to-rose-500 text-stone-950 text-sm font-bold shadow-lg shadow-amber-500/20 transition">
+            Save Title
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 2: BACKUP, IMPORT & RESET                                         -->
+  <!-- ======================================================================= -->
+  <div id="data-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div class="bg-[#14101e] border border-amber-500/30 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-amber-500/20">
+        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+          <i data-lucide="database" class="w-5 h-5 text-amber-400"></i>
+          <span>Backup, Import &amp; Reset</span>
+        </h2>
+        <button onclick="closeDataModal()" class="p-1.5 rounded-lg text-stone-400 hover:text-white hover:bg-stone-800 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="p-4 rounded-xl bg-black/50 border border-stone-800 flex items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-semibold text-white">Export JSON Backup</h3>
+            <p class="text-xs text-stone-400 mt-0.5">Save a JSON copy of your current watchlist.</p>
+          </div>
+          <button onclick="exportWatchlist()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-bold shrink-0 inline-flex items-center gap-1.5 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Export
+          </button>
+        </div>
+
+        <div class="p-4 rounded-xl bg-black/50 border border-stone-800 flex items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-semibold text-white">Import JSON Backup</h3>
+            <p class="text-xs text-stone-400 mt-0.5">Load titles from a JSON backup file.</p>
+          </div>
+          <label class="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 cursor-pointer transition">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import
+            <input type="file" accept=".json" onchange="importWatchlist(event)" class="hidden" />
+          </label>
+        </div>
+
+        <div class="p-4 rounded-xl bg-rose-950/25 border border-rose-900/40 space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-semibold text-rose-300">Reset to Default 117 Titles</h3>
+              <p class="text-xs text-stone-400 mt-0.5">Restores the complete default list from your notebook.</p>
+            </div>
+            <button id="reset-trigger-btn" onclick="showResetConfirm()" class="px-3.5 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 text-xs font-semibold shrink-0 transition">
+              Reset
+            </button>
+          </div>
+
+          <div id="reset-confirm-box" class="hidden pt-2 border-t border-rose-900/40 flex items-center justify-between gap-2">
+            <span class="text-xs text-rose-200 font-medium">Replace current list with defaults?</span>
+            <div class="flex items-center gap-2">
+              <button onclick="hideResetConfirm()" class="px-2.5 py-1 rounded-lg bg-stone-800 text-xs text-stone-300 hover:text-white">
+                Cancel
+              </button>
+              <button onclick="executeResetWatchlist()" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white">
+                Yes, Reset
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- APPLICATION LOGIC & COMPLETE 117-TITLE NOTEBOOK DATASET                 -->
+  <!-- ======================================================================= -->
+  <script>
+    // Clean single localStorage key for persistence
+    const STORAGE_KEY = 'cinevault_titles_v1';
+    const SOUTH_LANGUAGES = ['Tamil', 'Malayalam', 'Telugu', 'Kannada'];
+
+    const GENRE_CATALOG = [
+      "Action",
+      "Adventure",
+      "Animation",
+      "Comedy",
+      "Crime",
+      "Drama",
+      "Fantasy",
+      "Horror",
+      "Mystery / Thriller",
+      "Romance",
+      "Sci-Fi",
+      "War / History"
+    ];
+
+    // Complete 117 pre-loaded Movies & Web Series from the user's notebook
+    const DEFAULT_TITLES = [
+      // --- ALREADY WATCHED (Ticked / Crossed Off in Notebook) ---
+      { id: 1, title: "Baar Baar Dekho", type: "Movie", industry: "Bollywood", language: "Hindi", genres: ["Romance", "Drama", "Sci-Fi"], status: "watched", note: "Ticked in notebook" },
+      { id: 2, title: "Frankenstein", type: "Movie", industry: "Hollywood", language: "English", genres: ["Fantasy", "Horror", "Drama"], status: "watched", note: "Marked Fantasy • Ticked" },
+      { id: 3, title: "The Pursuit of Happyness", type: "Movie", industry: "Hollywood", language: "English", genres: ["Drama"], status: "watched", note: "Ticked in notebook" },
+      { id: 4, title: "Snack Shack", type: "Movie", industry: "Hollywood", language: "English", genres: ["Comedy", "Drama"], status: "watched", note: "Ticked in notebook" },
+      { id: 5, title: "Now You See Me (1, 2, 3)", type: "Movie", industry: "Hollywood", language: "English", genres: ["Mystery / Thriller", "Crime", "Action"], status: "watched", note: "Parts 1, 2 & 3 ticked" },
+      { id: 6, title: "The Matrix (1, 2, 3, 4)", type: "Movie", industry: "Hollywood", language: "English", genres: ["Sci-Fi", "Action"], status: "watched", note: "All 4 movies ticked" },
+      { id: 7, title: "Fight Club", type: "Movie", industry: "Hollywood", language: "English", genres: ["Drama", "Mystery / Thriller"], status: "watched", note: "Ticked in notebook" },
+      { id: 8, title: "Arrival", type: "Movie", industry: "Hollywood", language: "English", genres: ["Sci-Fi", "Mystery / Thriller", "Drama"], status: "watched", note: "Ticked in notebook" },
+      { id: 9, title: "Real Steel", type: "Movie", industry: "Hollywood", language: "English", genres: ["Sci-Fi", "Action", "Drama"], status: "watched", note: "Ticked in notebook" },
+      { id: 10, title: "Odd Thomas", type: "Movie", industry: "Hollywood", language: "English", genres: ["Fantasy", "Mystery / Thriller", "Horror"], status: "watched", note: "Marked Explain • Ticked" },
+      { id: 11, title: "Elemental", type: "Movie", industry: "Hollywood", language: "English", genres: ["Animation", "Romance", "Fantasy"], status: "watched", note: "Ticked in notebook" },
+      { id: 12, title: "Up", type: "Movie", industry: "Hollywood", language: "English", genres: ["Animation", "Adventure", "Comedy"], status: "watched", note: "Ticked in notebook" },
+      { id: 13, title: "Toy Story (1, 2, 3, 4)", type: "Movie", industry: "Hollywood", language: "English", genres: ["Animation", "Adventure", "Comedy"], status: "watched", note: "Parts 1–4 ticked" },
+      { id: 14, title: "Sherlock Holmes (1 & 2)", type: "Movie", industry: "Hollywood", language: "English", genres: ["Mystery / Thriller", "Crime", "Adventure"], status: "watched", note: "Explained • RDJ" },
+      { id: 15, title: "Inside Out 1", type: "Movie", industry: "Hollywood", language: "English", genres: ["Animation", "Comedy", "Drama"], status: "watched", note: "Part 1 watched; Part 2 in To Watch" },
+      { id: 16, title: "The Boss Baby (1 & 2)", type: "Movie", industry: "Hollywood", language: "English", genres: ["Animation", "Comedy"], status: "watched", note: "Parts 1 & 2 ticked" },
+      { id: 17, title: "X-Men: Apocalypse (2016)", type: "Movie", industry: "Hollywood", language: "English", genres: ["Action", "Sci-Fi", "Fantasy"], status: "watched", note: "Ticked in notebook" },
+      { id: 18, title: "The Fast and the Furious: Tokyo Drift", type: "Movie", industry: "Hollywood", language: "English", genres: ["Action", "Crime", "Mystery / Thriller"], status: "watched", note: "Fast & Furious • Ticked" },
+      { id: 19, title: "Ekaki (Ep 1–5)", type: "Web Series", industry: "World & Regional", language: "Hindi", genres: ["Drama", "Mystery / Thriller"], status: "watched", note: "Episodes 1–5 ticked" },
+      { id: 20, title: "From", type: "Web Series", industry: "Hollywood", language: "English", genres: ["Horror", "Mystery / Thriller", "Sci-Fi"], status: "watched", note: "Watched all seasons & eps released till 29/5/26" },
+
+      // --- TO WATCH MOVIES ---
+      { id: 21, title: "Avatar 3 (Fire and Ash)", type: "Movie", industry: "Hollywood", language: "English", genres: ["Sci-Fi", "Adventure", "Fantasy"], status: "to-watch", note: "Marked Explain" },
+      { id: 22, title: "Troy", type: "Movie", industry: "Hollywood", language: "English", genres: ["War / History", "Action", "Drama"], status: "to-watch", note: "Marked Explanation" },
+      { id: 23, title: "The Odyssey", type: "Movie", industry: "Hollywood", language: "English", genres: ["Adventure", "Fantasy", "War / History"], status: "to-watch", note: "Marked Explanation / Story" },
+      { id: 24, title: "Around the World in 80 Days", type: "Movie", industry: "Hollywood", language: "English", genres: ["Adventure", "Comedy", "Action"], status: "to-watch", note: "" },
+      { id: 25, title: "Harry Potter", type: "Movie", industry: "Hollywood", language: "English", genres: ["Fantasy", "Adventure"], status: "to-watch", note: "Film series" },
+      { id: 26, title: "Zathura: A Space Adventure", type: "Movie", industry: "Hollywood", language: "English", genres: ["Sci-Fi", "Adventure", "Fantasy"], status: "to-watch", note: "" },
+      { id: 27, title: "John Wick", type: "Movie", industry: "Hollywood", language: "English", genres: ["Action", "Crime", "Mystery / Thriller"], status: "to-watch", note: "Franchise" },
+      { id: 28, title: "Ocean's Eleven", type: "Movie", industry: "Hollywood", language: "English", genres: ["Crime", "Mystery / Thriller", "Comedy"], status: "to-watch", note: "" },
+      { id: 29, title: "Blade Runner", type: "Movie", industry: "Hollywood", language: "English", genres: ["Sci-Fi", "Mystery / Thriller", "Drama"], status: "to-watch", note: "" },
+      { id: 30, title: "The Lord of the Rings", type: "Movie", industry: "Hollywood", language: "English", genres: ["Fantasy", "Adventure", "Action"], status: "to-watch", note: "Trilogy" },
+      { id: 31, title: "Sinners", type: "Movie", industry: "Hollywood", language: "English", genres: ["Horror", "Mystery / Thriller", "Drama"], status: "to-watch", note: "" },
+      { id: 32, title: "How to Train Your Dragon", type: "Movie", industry: "Hollywood", language: "English", genres: ["Animation", "Adventure", "Fantasy"], status: "to-watch", note: "" },
+      { id: 33, title: "Inside Out 2", type: "Movie", industry: "Hollywood", language: "English", genres: ["Animation", "Comedy", "Drama"], status: "to-watch", note: "Part 1 watched" },
+      { id: 34, title: "Soul", type: "Movie", industry: "Hollywood", language: "English", genres: ["Animation", "Drama", "Fantasy"], status: "to-watch", note: "" },
+      { id: 35, title: "Apocalypto", type: "Movie", industry: "World & Regional", language: "Spanish", genres: ["Action", "Adventure", "War / History"], status: "to-watch", note: "Mayan language film" },
+      { id: 36, title: "Megamind", type: "Movie", industry: "Hollywood", language: "English", genres: ["Animation", "Comedy", "Action"], status: "to-watch", note: "" },
+      { id: 37, title: "Cloudy with a Chance of Meatballs", type: "Movie", industry: "Hollywood", language: "English", genres: ["Animation", "Comedy", "Sci-Fi"], status: "to-watch", note: "" },
+      { id: 38, title: "The Secret Life of Pets", type: "Movie", industry: "Hollywood", language: "English", genres: ["Animation", "Comedy", "Adventure"], status: "to-watch", note: "" },
+      { id: 39, title: "Brave", type: "Movie", industry: "Hollywood", language: "English", genres: ["Animation", "Adventure", "Fantasy"], status: "to-watch", note: "" },
+      { id: 40, title: "The Wild Robot", type: "Movie", industry: "Hollywood", language: "English", genres: ["Animation", "Sci-Fi", "Drama"], status: "to-watch", note: "" },
+      { id: 41, title: "The Croods", type: "Movie", industry: "Hollywood", language: "English", genres: ["Animation", "Comedy", "Adventure"], status: "to-watch", note: "" },
+      { id: 42, title: "The Super Mario Bros. Movie", type: "Movie", industry: "Hollywood", language: "English", genres: ["Animation", "Adventure", "Comedy"], status: "to-watch", note: "" },
+      { id: 43, title: "Zoom", type: "Movie", industry: "Hollywood", language: "English", genres: ["Action", "Comedy", "Sci-Fi"], status: "to-watch", note: "" },
+      { id: 44, title: "Secret Zoo", type: "Movie", industry: "World & Regional", language: "Korean", genres: ["Comedy"], status: "to-watch", note: "South Korean comedy" },
+      { id: 45, title: "Knucklehead", type: "Movie", industry: "Hollywood", language: "English", genres: ["Comedy", "Drama"], status: "to-watch", note: "" },
+      { id: 46, title: "Starbuck", type: "Movie", industry: "World & Regional", language: "French", genres: ["Comedy", "Drama"], status: "to-watch", note: "French-Canadian comedy-drama" },
+      { id: 47, title: "Wreck-It Ralph", type: "Movie", industry: "Hollywood", language: "English", genres: ["Animation", "Comedy", "Adventure"], status: "to-watch", note: "" },
+      { id: 48, title: "Bullet Train", type: "Movie", industry: "Hollywood", language: "English", genres: ["Action", "Comedy", "Mystery / Thriller"], status: "to-watch", note: "" },
+      { id: 49, title: "Saving Private Ryan", type: "Movie", industry: "Hollywood", language: "English", genres: ["War / History", "Drama", "Action"], status: "to-watch", note: "" },
+      { id: 50, title: "GOAT", type: "Movie", industry: "South Movies", language: "Tamil", genres: ["Action", "Sci-Fi", "Mystery / Thriller"], status: "to-watch", note: "The Greatest of All Time" },
+      { id: 51, title: "Lokah: Chapter 1 - Chandra", type: "Movie", industry: "South Movies", language: "Malayalam", genres: ["Fantasy", "Action", "Mystery / Thriller"], status: "to-watch", note: "Malayalam Cinema" },
+      { id: 52, title: "Damsel", type: "Movie", industry: "Hollywood", language: "English", genres: ["Fantasy", "Action", "Adventure"], status: "to-watch", note: "" },
+      { id: 53, title: "Mission: Impossible", type: "Movie", industry: "Hollywood", language: "English", genres: ["Action", "Mystery / Thriller", "Adventure"], status: "to-watch", note: "Franchise" },
+      { id: 54, title: "I Am Number Four", type: "Movie", industry: "Hollywood", language: "English", genres: ["Sci-Fi", "Action", "Adventure"], status: "to-watch", note: "" },
+      { id: 55, title: "La La Land", type: "Movie", industry: "Hollywood", language: "English", genres: ["Romance", "Drama", "Comedy"], status: "to-watch", note: "" },
+      { id: 56, title: "Premalu", type: "Movie", industry: "South Movies", language: "Malayalam", genres: ["Romance", "Comedy", "Drama"], status: "to-watch", note: "Malayalam Rom-Com" },
+      { id: 57, title: "Rockstar", type: "Movie", industry: "Bollywood", language: "Hindi", genres: ["Romance", "Drama"], status: "to-watch", note: "Listed twice in notebook" },
+      { id: 58, title: "The Fault in Our Stars", type: "Movie", industry: "Hollywood", language: "English", genres: ["Romance", "Drama"], status: "to-watch", note: "" },
+      { id: 59, title: "If Only", type: "Movie", industry: "Hollywood", language: "English", genres: ["Romance", "Drama", "Fantasy"], status: "to-watch", note: "" },
+      { id: 60, title: "Boong", type: "Movie", industry: "World & Regional", language: "Manipuri", genres: ["Drama", "Adventure"], status: "to-watch", note: "Manipuri Cinema" },
+      { id: 61, title: "Delhi Safari", type: "Movie", industry: "Bollywood", language: "Hindi", genres: ["Animation", "Adventure", "Comedy"], status: "to-watch", note: "" },
+      { id: 62, title: "Hoppers", type: "Movie", industry: "Hollywood", language: "English", genres: ["Animation", "Comedy", "Sci-Fi"], status: "to-watch", note: "Written as Hoopers" },
+      { id: 63, title: "Annihilation", type: "Movie", industry: "Hollywood", language: "English", genres: ["Sci-Fi", "Horror", "Mystery / Thriller"], status: "to-watch", note: "" },
+      { id: 64, title: "Table No. 21", type: "Movie", industry: "Bollywood", language: "Hindi", genres: ["Mystery / Thriller", "Crime", "Drama"], status: "to-watch", note: "" },
+      { id: 65, title: "404: Error Not Found", type: "Movie", industry: "Bollywood", language: "Hindi", genres: ["Mystery / Thriller", "Drama"], status: "to-watch", note: "" },
+      { id: 66, title: "No Smoking", type: "Movie", industry: "Bollywood", language: "Hindi", genres: ["Mystery / Thriller", "Drama", "Crime"], status: "to-watch", note: "" },
+      { id: 67, title: "The Time Machine", type: "Movie", industry: "Hollywood", language: "English", genres: ["Sci-Fi", "Adventure", "Action"], status: "to-watch", note: "" },
+      { id: 68, title: "Maanaadu", type: "Movie", industry: "South Movies", language: "Tamil", genres: ["Sci-Fi", "Action", "Mystery / Thriller"], status: "to-watch", note: "Time-loop thriller" },
+      { id: 69, title: "Mission: Impossible – Fallout", type: "Movie", industry: "Hollywood", language: "English", genres: ["Action", "Mystery / Thriller", "Adventure"], status: "to-watch", note: "" },
+      { id: 70, title: "Mard Ko Dard Nahi Hota", type: "Movie", industry: "Bollywood", language: "Hindi", genres: ["Action", "Comedy"], status: "to-watch", note: "" },
+      { id: 71, title: "Attack", type: "Movie", industry: "Bollywood", language: "Hindi", genres: ["Action", "Sci-Fi", "Mystery / Thriller"], status: "to-watch", note: "" },
+      { id: 72, title: "Bhavesh Joshi Superhero", type: "Movie", industry: "Bollywood", language: "Hindi", genres: ["Action", "Crime", "Drama"], status: "to-watch", note: "" },
+      { id: 73, title: "Maaveeran", type: "Movie", industry: "South Movies", language: "Tamil", genres: ["Action", "Fantasy", "Comedy"], status: "to-watch", note: "Tamil Fantasy Action" },
+      { id: 74, title: "I Am Dragon", type: "Movie", industry: "World & Regional", language: "Russian", genres: ["Fantasy", "Romance", "Adventure"], status: "to-watch", note: "On is Dragon" },
+      { id: 75, title: "Next", type: "Movie", industry: "Hollywood", language: "English", genres: ["Sci-Fi", "Action", "Mystery / Thriller"], status: "to-watch", note: "Nicolas Cage" },
+      { id: 76, title: "The Day After Tomorrow", type: "Movie", industry: "Hollywood", language: "English", genres: ["Sci-Fi", "Action", "Adventure"], status: "to-watch", note: "" },
+      { id: 77, title: "Geostorm", type: "Movie", industry: "Hollywood", language: "English", genres: ["Sci-Fi", "Action", "Mystery / Thriller"], status: "to-watch", note: "" },
+      { id: 78, title: "The Age of Adaline", type: "Movie", industry: "Hollywood", language: "English", genres: ["Romance", "Drama", "Fantasy"], status: "to-watch", note: "" },
+      { id: 79, title: "Dhurandhar 2", type: "Movie", industry: "Bollywood", language: "Hindi", genres: ["Action", "Mystery / Thriller", "Crime"], status: "to-watch", note: "" },
+      { id: 80, title: "The Curious Case of Benjamin Button", type: "Movie", industry: "Hollywood", language: "English", genres: ["Drama", "Romance", "Fantasy"], status: "to-watch", note: "" },
+      { id: 81, title: "Mission: Impossible – Ghost Protocol", type: "Movie", industry: "Hollywood", language: "English", genres: ["Action", "Mystery / Thriller", "Adventure"], status: "to-watch", note: "" },
+      { id: 82, title: "The Princess Diaries", type: "Movie", industry: "Hollywood", language: "English", genres: ["Comedy", "Romance", "Drama"], status: "to-watch", note: "" },
+      { id: 83, title: "The Super Mario Galaxy Movie", type: "Movie", industry: "Hollywood", language: "English", genres: ["Animation", "Adventure", "Sci-Fi"], status: "to-watch", note: "" },
+      { id: 84, title: "Brightburn", type: "Movie", industry: "Hollywood", language: "English", genres: ["Horror", "Sci-Fi", "Mystery / Thriller"], status: "to-watch", note: "" },
+      { id: 85, title: "Masters of the Universe", type: "Movie", industry: "Hollywood", language: "English", genres: ["Fantasy", "Action", "Adventure"], status: "to-watch", note: "" },
+      { id: 86, title: "Do Deewane Seher Mein", type: "Movie", industry: "Bollywood", language: "Hindi", genres: ["Romance", "Drama"], status: "to-watch", note: "" },
+      { id: 87, title: "Me Before You", type: "Movie", industry: "Hollywood", language: "English", genres: ["Romance", "Drama"], status: "to-watch", note: "" },
+      { id: 88, title: "Jerry Maguire", type: "Movie", industry: "Hollywood", language: "English", genres: ["Drama", "Romance", "Comedy"], status: "to-watch", note: "" },
+      { id: 89, title: "Mission: Impossible – The Final Reckoning", type: "Movie", industry: "Hollywood", language: "English", genres: ["Action", "Mystery / Thriller", "Adventure"], status: "to-watch", note: "" },
+      { id: 90, title: "I Am Legend", type: "Movie", industry: "Hollywood", language: "English", genres: ["Sci-Fi", "Horror", "Drama"], status: "to-watch", note: "Listed twice in notebook" },
+      { id: 91, title: "Old", type: "Movie", industry: "Hollywood", language: "English", genres: ["Mystery / Thriller", "Horror", "Sci-Fi"], status: "to-watch", note: "" },
+      { id: 92, title: "Jungle (2017)", type: "Movie", industry: "Hollywood", language: "English", genres: ["Adventure", "Drama", "Mystery / Thriller"], status: "to-watch", note: "" },
+      { id: 93, title: "Raja Shivaji", type: "Movie", industry: "Marathi Movies", language: "Marathi", genres: ["War / History", "Action", "Drama"], status: "to-watch", note: "Marathi Historical" },
+      { id: 94, title: "Drishyam", type: "Movie", industry: "Bollywood", language: "Hindi", genres: ["Crime", "Mystery / Thriller", "Drama"], status: "to-watch", note: "" },
+      { id: 95, title: "Fast & Furious (1–10)", type: "Movie", industry: "Hollywood", language: "English", genres: ["Action", "Crime", "Mystery / Thriller"], status: "to-watch", note: "Tokyo Drift ticked separately" },
+      { id: 96, title: "Baby Driver", type: "Movie", industry: "Hollywood", language: "English", genres: ["Action", "Crime", "Drama"], status: "to-watch", note: "" },
+      { id: 97, title: "Youth", type: "Movie", industry: "World & Regional", language: "English", genres: ["Drama", "Comedy"], status: "to-watch", note: "" },
+      { id: 98, title: "The Gangster, the Cop, the Devil", type: "Movie", industry: "World & Regional", language: "Korean", genres: ["Crime", "Action", "Mystery / Thriller"], status: "to-watch", note: "South Korean action-crime" },
+
+      // --- TO WATCH WEB SERIES ---
+      { id: 99, title: "The Walking Dead", type: "Web Series", industry: "Hollywood", language: "English", genres: ["Horror", "Drama", "Mystery / Thriller"], status: "to-watch", note: "" },
+      { id: 100, title: "Sex Education", type: "Web Series", industry: "Hollywood", language: "English", genres: ["Comedy", "Drama"], status: "to-watch", note: "" },
+      { id: 101, title: "The Boys", type: "Web Series", industry: "Hollywood", language: "English", genres: ["Action", "Comedy", "Sci-Fi"], status: "to-watch", note: "" },
+      { id: 102, title: "Stranger Things", type: "Web Series", industry: "Hollywood", language: "English", genres: ["Sci-Fi", "Horror", "Fantasy"], status: "to-watch", note: "" },
+      { id: 103, title: "Dark", type: "Web Series", industry: "World & Regional", language: "German", genres: ["Sci-Fi", "Mystery / Thriller", "Drama"], status: "to-watch", note: "German Sci-Fi Thriller" },
+      { id: 104, title: "Money Heist", type: "Web Series", industry: "World & Regional", language: "Spanish", genres: ["Crime", "Mystery / Thriller", "Action"], status: "to-watch", note: "Spanish Heist Series" },
+      { id: 105, title: "Vikings", type: "Web Series", industry: "Hollywood", language: "English", genres: ["War / History", "Action", "Adventure"], status: "to-watch", note: "" },
+      { id: 106, title: "Peaky Blinders", type: "Web Series", industry: "Hollywood", language: "English", genres: ["Crime", "Drama", "War / History"], status: "to-watch", note: "" },
+      { id: 107, title: "Breaking Bad", type: "Web Series", industry: "Hollywood", language: "English", genres: ["Crime", "Drama", "Mystery / Thriller"], status: "to-watch", note: "" },
+      { id: 108, title: "The Gifted", type: "Web Series", industry: "Hollywood", language: "English", genres: ["Sci-Fi", "Action", "Drama"], status: "to-watch", note: "Season 2 noted" },
+      { id: 109, title: "The Institute", type: "Web Series", industry: "Hollywood", language: "English", genres: ["Sci-Fi", "Horror", "Mystery / Thriller"], status: "to-watch", note: "" },
+      { id: 110, title: "Hostel Daze", type: "Web Series", industry: "Bollywood", language: "Hindi", genres: ["Comedy", "Drama"], status: "to-watch", note: "" },
+      { id: 111, title: "Superman & Lois", type: "Web Series", industry: "Hollywood", language: "English", genres: ["Sci-Fi", "Action", "Drama"], status: "to-watch", note: "" },
+      { id: 112, title: "Sapne Vs Everyone", type: "Web Series", industry: "Bollywood", language: "Hindi", genres: ["Drama"], status: "to-watch", note: "" },
+      { id: 113, title: "Cobra Kai", type: "Web Series", industry: "Hollywood", language: "English", genres: ["Action", "Comedy", "Drama"], status: "to-watch", note: "" },
+      { id: 114, title: "Key & Peele", type: "Web Series", industry: "Hollywood", language: "English", genres: ["Comedy"], status: "to-watch", note: "Sketch comedy series" },
+      { id: 115, title: "Crooks", type: "Web Series", industry: "World & Regional", language: "German", genres: ["Crime", "Action", "Mystery / Thriller"], status: "to-watch", note: "German crime series" },
+      { id: 116, title: "Chernobyl", type: "Web Series", industry: "Hollywood", language: "English", genres: ["Drama", "War / History", "Mystery / Thriller"], status: "to-watch", note: "Miniseries" },
+      { id: 117, title: "Supernatural", type: "Web Series", industry: "Hollywood", language: "English", genres: ["Fantasy", "Horror", "Mystery / Thriller"], status: "to-watch", note: "" }
+    ];
+
+    let titles = [];
+    let filters = {
+      status: 'all',
+      type: 'all',
+      industry: 'all',
+      language: 'all',
+      genre: 'all',
+      search: ''
+    };
+    let sortBy = 'default';
+    let viewMode = 'grid';
+
+    // Toast notification helper (avoids native alert/confirm)
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const tone = type === 'success'
+        ? 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200'
+        : type === 'error'
+          ? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+          : 'bg-[#181224]/95 border-amber-500/40 text-amber-100';
+
+      toast.className = `px-4 py-3 rounded-xl border backdrop-blur-md shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2 pointer-events-auto transition-all duration-300 ${tone}`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    // Safely load titles from localStorage; seed full default 117 dataset if empty/corrupt
+    function loadWatchlist() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            titles = parsed;
+            return;
+          }
+        }
+      } catch (err) {
+        console.error('Error loading from localStorage:', err);
+      }
+      titles = JSON.parse(JSON.stringify(DEFAULT_TITLES));
+      saveWatchlist();
+    }
+
+    // Persist titles to localStorage
+    function saveWatchlist() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(titles));
+      } catch (err) {
+        console.error('Error saving to localStorage:', err);
+        showToast('Could not save changes to browser storage.', 'error');
+      }
+    }
+
+    // Render top stats bar
+    function renderStats() {
+      const total = titles.length;
+      const watched = titles.filter(t => t.status === 'watched').length;
+      const toWatch = total - watched;
+      const movieCount = titles.filter(t => t.type === 'Movie').length;
+      const seriesCount = titles.filter(t => t.type === 'Web Series').length;
+
+      document.getElementById('stats-bar').innerHTML = `
+        <span class="px-2.5 py-1 rounded-lg bg-black/50 border border-stone-800 text-xs text-stone-300 font-medium">
+          Total: <strong class="text-amber-300">${total}</strong>
+        </span>
+        <span class="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 font-medium">
+          To Watch: <strong>${toWatch}</strong>
+        </span>
+        <span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-300 font-medium">
+          Watched: <strong>${watched}</strong>
+        </span>
+        <span class="hidden md:inline-flex px-2.5 py-1 rounded-lg bg-black/50 border border-stone-800 text-xs text-stone-400 font-medium">
+          ${movieCount} Movies • ${seriesCount} Series
+        </span>
+      `;
+
+      document.getElementById('count-status-all').textContent = `(${total})`;
+      document.getElementById('count-status-to-watch').textContent = `(${toWatch})`;
+      document.getElementById('count-status-watched').textContent = `(${watched})`;
+      document.getElementById('footer-stats').textContent = `${total} Titles in Vault (${watched} Watched, ${toWatch} To Watch)`;
+    }
+
+    // Render Cinema Industry tabs
+    function renderIndustryTabs() {
+      const industries = [
+        { id: 'all', label: 'All Industries', icon: 'layers' },
+        { id: 'Hollywood', label: 'Hollywood', icon: 'film' },
+        { id: 'Bollywood', label: 'Bollywood', icon: 'sparkles' },
+        { id: 'South Movies', label: 'South Movies', icon: 'flame' },
+        { id: 'Marathi Movies', label: 'Marathi Movies', icon: 'crown' },
+        { id: 'World & Regional', label: 'World & Regional', icon: 'globe-2' }
+      ];
+
+      const container = document.getElementById('industry-tabs');
+      container.innerHTML = industries.map(ind => {
+        const count = ind.id === 'all'
+          ? titles.length
+          : titles.filter(t => t.industry === ind.id).length;
+        const active = filters.industry === ind.id;
+        return `
+          <button
+            onclick="setFilter('industry', '${ind.id}')"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition ${
+              active
+                ? 'bg-gradient-to-r from-amber-400 to-rose-600 text-stone-950 border-amber-300 shadow-lg shadow-amber-500/20'
+                : 'bg-black/45 hover:bg-stone-900 text-stone-300 border-stone-800 hover:border-amber-500/30'
+            }"
+          >
+            <i data-lucide="${ind.icon}" class="w-3.5 h-3.5"></i>
+            <span>${ind.label}</span>
+            <span class="px-1.5 py-0.5 rounded-md text-[11px] font-bold ${
+              active ? 'bg-black/20 text-stone-950' : 'bg-stone-800/90 text-stone-400'
+            }">${count}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // Render Language pills with live counts
+    function renderLanguagePills() {
+      const langCounts = {};
+      titles.forEach(t => {
+        const lang = (t.language || 'Other').trim();
+        langCounts[lang] = (langCounts[lang] || 0) + 1;
+      });
+
+      const preferredOrder = [
+        'English', 'Hindi', 'Tamil', 'Malayalam', 'Telugu', 'Kannada',
+        'Marathi', 'Manipuri', 'Korean', 'German', 'Spanish', 'Russian', 'French'
+      ];
+      const allLangs = Object.keys(langCounts).sort((a, b) => {
+        const idxA = preferredOrder.indexOf(a);
+        const idxB = preferredOrder.indexOf(b);
+        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+        if (idxA !== -1) return -1;
+        if (idxB !== -1) return 1;
+        return a.localeCompare(b);
+      });
+
+      const pills = [
+        { id: 'all', label: 'All Languages', count: titles.length },
+        ...allLangs.map(lang => ({ id: lang, label: lang, count: langCounts[lang] }))
+      ];
+
+      const container = document.getElementById('language-pills');
+      container.innerHTML = pills.map(p => {
+        const active = filters.language === p.id;
+        return `
+          <button
+            onclick="setFilter('language', '${escapeAttr(p.id)}')"
+            class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+              active
+                ? 'bg-rose-600/25 text-rose-200 border-rose-500/60 shadow-sm shadow-rose-500/20'
+                : 'bg-black/40 hover:bg-stone-900 text-stone-300 border-stone-800 hover:border-rose-500/30'
+            }"
+          >
+            <span>${escapeHtml(p.label)}</span>
+            <span class="text-[11px] opacity-75">(${p.count})</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // Render Genre chips
+    function renderGenreChips() {
+      const chips = ['all', ...GENRE_CATALOG];
+      const container = document.getElementById('genre-chips');
+      container.innerHTML = chips.map(g => {
+        const active = filters.genre === g;
+        const label = g === 'all' ? 'All Genres' : g;
+        const count = g === 'all'
+          ? titles.length
+          : titles.filter(t => Array.isArray(t.genres) && t.genres.includes(g)).length;
+        return `
+          <button
+            onclick="setFilter('genre', '${escapeAttr(g)}')"
+            class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition ${
+              active
+                ? 'bg-amber-500/20 text-amber-200 border-amber-500/50'
+                : 'bg-black/40 hover:bg-stone-900 text-stone-400 hover:text-stone-200 border-stone-800/90'
+            }"
+          >
+            <span>${escapeHtml(label)}</span>
+            <span class="text-[10px] opacity-70">${count}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // Sync active styles on status, type & view controls
+    function syncControlStyles() {
+      document.querySelectorAll('.status-tab').forEach(btn => {
+        const isSelected = btn.dataset.filterStatus === filters.status;
+        btn.className = `status-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition ${
+          isSelected
+            ? 'bg-amber-500 text-stone-950 shadow'
+            : 'text-stone-400 hover:text-stone-200'
+        }`;
+      });
+
+      document.querySelectorAll('.type-tab').forEach(btn => {
+        const isSelected = btn.dataset.filterType === filters.type;
+        btn.className = `type-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition inline-flex items-center gap-1.5 ${
+          isSelected
+            ? 'bg-rose-600/30 text-rose-200 border border-rose-500/40'
+            : 'text-stone-400 hover:text-stone-200 border border-transparent'
+        }`;
+      });
+
+      const gridBtn = document.getElementById('view-grid-btn');
+      const listBtn = document.getElementById('view-list-btn');
+      gridBtn.className = `p-1.5 rounded-lg transition ${viewMode === 'grid' ? 'bg-amber-500 text-stone-950' : 'text-stone-400 hover:text-white'}`;
+      listBtn.className = `p-1.5 rounded-lg transition ${viewMode === 'list' ? 'bg-amber-500 text-stone-950' : 'text-stone-400 hover:text-white'}`;
+
+      const hasActiveFilters =
+        filters.status !== 'all' ||
+        filters.type !== 'all' ||
+        filters.industry !== 'all' ||
+        filters.language !== 'all' ||
+        filters.genre !== 'all' ||
+        filters.search.trim() !== '';
+
+      document.getElementById('reset-filters-btn').classList.toggle('hidden', !hasActiveFilters);
+    }
+
+    // Compute filtered & sorted list
+    function getFilteredTitles() {
+      const q = filters.search.trim().toLowerCase();
+
+      const filtered = titles.filter(item => {
+        if (filters.status !== 'all' && item.status !== filters.status) return false;
+        if (filters.type !== 'all' && item.type !== filters.type) return false;
+        if (filters.industry !== 'all' && item.industry !== filters.industry) return false;
+        if (filters.language !== 'all' && (item.language || '').toLowerCase() !== filters.language.toLowerCase()) return false;
+        if (filters.genre !== 'all' && !(Array.isArray(item.genres) && item.genres.includes(filters.genre))) return false;
+        if (q) {
+          const haystack = [
+            item.title,
+            item.language,
+            item.industry,
+            item.type,
+            item.note || '',
+            ...(item.genres || [])
+          ].join(' ').toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+
+      return filtered.sort((a, b) => {
+        if (sortBy === 'unwatched-first') {
+          if (a.status !== b.status) return a.status === 'to-watch' ? -1 : 1;
+          return a.id - b.id;
+        }
+        if (sortBy === 'watched-first') {
+          if (a.status !== b.status) return a.status === 'watched' ? -1 : 1;
+          return a.id - b.id;
+        }
+        if (sortBy === 'az') return a.title.localeCompare(b.title);
+        if (sortBy === 'za') return b.title.localeCompare(a.title);
+        return a.id - b.id;
+      });
+    }
+
+    // Industry badge styling
+    function getIndustryBadgeClass(industry) {
+      if (industry === 'Bollywood') return 'bg-amber-500/15 text-amber-300 border-amber-500/35';
+      if (industry === 'South Movies') return 'bg-orange-500/15 text-orange-300 border-orange-500/35';
+      if (industry === 'Marathi Movies') return 'bg-purple-500/15 text-purple-300 border-purple-500/35';
+      if (industry === 'World & Regional') return 'bg-teal-500/15 text-teal-300 border-teal-500/35';
+      return 'bg-sky-500/15 text-sky-300 border-sky-500/35';
+    }
+
+    // Render cards or compact list rows
+    function renderItems() {
+      const list = getFilteredTitles();
+      const container = document.getElementById('items-container');
+      const emptyState = document.getElementById('empty-state');
+
+      document.getElementById('results-summary').innerHTML =
+        `Showing <span class="text-amber-300 font-semibold">${list.length}</span> of <span class="text-stone-200 font-semibold">${titles.length}</span> titles`;
+
+      if (list.length === 0) {
+        container.innerHTML = '';
+        container.className = 'hidden';
+        emptyState.classList.remove('hidden');
+        emptyState.classList.add('flex');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      emptyState.classList.remove('flex');
+
+      if (viewMode === 'list') {
+        container.className = 'space-y-2.5';
+        container.innerHTML = list.map(item => {
+          const isWatched = item.status === 'watched';
+          return `
+            <div class="vault-card bg-[#130f1d]/90 hover:bg-[#191426] border ${
+              isWatched ? 'border-emerald-500/25' : 'border-amber-500/20'
+            } rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-mono text-stone-500">#${item.id}</span>
+                  <h3 class="font-bold text-sm sm:text-base ${isWatched ? 'text-stone-300' : 'text-white'}">
+                    ${escapeHtml(item.title)}
+                  </h3>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-stone-800 text-stone-300">${escapeHtml(item.type)}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border ${getIndustryBadgeClass(item.industry)}">${escapeHtml(item.industry)}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/25">${escapeHtml(item.language)}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 text-xs text-stone-400">
+                  ${(item.genres || []).map(g => `<span class="px-2 py-0.5 rounded bg-black/45 text-stone-300">${escapeHtml(g)}</span>`).join('')}
+                  ${item.note ? `<span class="text-amber-300/80 italic">• ${escapeHtml(item.note)}</span>` : ''}
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                <button
+                  onclick="toggleWatched(${item.id})"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 border transition ${
+                    isWatched
+                      ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/35'
+                      : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border-amber-500/35'
+                  }"
+                >
+                  <i data-lucide="${isWatched ? 'check-circle-2' : 'circle'}" class="w-3.5 h-3.5"></i>
+                  <span>${isWatched ? 'Watched' : 'Mark Watched'}</span>
+                </button>
+                <button onclick="openItemModal(${item.id})" title="Edit" class="p-2 rounded-lg bg-stone-800/80 hover:bg-stone-700 text-stone-300 hover:text-white transition">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="deleteItem(${item.id})" title="Delete" class="p-2 rounded-lg bg-stone-800/80 hover:bg-rose-950 text-stone-400 hover:text-rose-300 transition">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        container.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4';
+        container.innerHTML = list.map(item => {
+          const isWatched = item.status === 'watched';
+          return `
+            <article class="vault-card bg-[#130f1d]/90 hover:bg-[#191426] border ${
+              isWatched ? 'border-emerald-500/30' : 'border-amber-500/20'
+            } rounded-2xl p-4 flex flex-col justify-between gap-4 relative overflow-hidden">
+              <!-- Subtle top accent bar -->
+              <div class="absolute inset-x-0 top-0 h-1 ${
+                isWatched
+                  ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
+                  : 'bg-gradient-to-r from-amber-400 via-amber-500 to-rose-600'
+              }"></div>
+
+              <div class="space-y-3 pt-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-400">
+                    <i data-lucide="${item.type === 'Movie' ? 'film' : 'tv'}" class="w-3.5 h-3.5 text-amber-400"></i>
+                    ${escapeHtml(item.type)}
+                  </span>
+
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                    isWatched
+                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                      : 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+                  }">
+                    ${isWatched ? '✓ Watched' : 'To Watch'}
+                  </span>
+                </div>
+
+                <h3 class="font-bold text-base leading-snug ${isWatched ? 'text-stone-200' : 'text-white'}">
+                  ${escapeHtml(item.title)}
+                </h3>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border ${getIndustryBadgeClass(item.industry)}">
+                    ${escapeHtml(item.industry)}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/25">
+                    ${escapeHtml(item.language)}
+                  </span>
+                </div>
+
+                <div class="flex flex-wrap gap-1.5">
+                  ${(item.genres || []).map(g => `
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-black/50 text-stone-300 border border-stone-800">
+                      ${escapeHtml(g)}
+                    </span>
+                  `).join('')}
+                </div>
+
+                ${item.note ? `
+                  <p class="text-xs text-amber-200/80 bg-black/35 border border-amber-500/10 rounded-lg px-2.5 py-1.5">
+                    ${escapeHtml(item.note)}
+                  </p>
+                ` : ''}
+              </div>
+
+              <!-- Card Actions -->
+              <div class="flex items-center justify-between gap-2 pt-3 border-t border-stone-800/90">
+                <button
+                  onclick="toggleWatched(${item.id})"
+                  class="flex-1 py-1.5 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 border transition ${
+                    isWatched
+                      ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/35'
+                      : 'bg-gradient-to-r from-amber-400/20 to-rose-600/20 hover:from-amber-400/30 hover:to-rose-600/30 text-amber-200 border-amber-500/35'
+                  }"
+                >
+                  <i data-lucide="${isWatched ? 'rotate-ccw' : 'check'}" class="w-3.5 h-3.5"></i>
+                  <span>${isWatched ? 'Unmark Watched' : 'Mark Watched'}</span>
+                </button>
+
+                <button onclick="openItemModal(${item.id})" title="Edit Title" class="p-2 rounded-xl bg-stone-800/80 hover:bg-stone-700 text-stone-300 hover:text-white transition">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+
+                <button onclick="deleteItem(${item.id})" title="Delete Title" class="p-2 rounded-xl bg-stone-800/80 hover:bg-rose-950 text-stone-400 hover:text-rose-300 transition">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      lucide.createIcons();
+    }
+
+    // Filter & View state updaters
+    function setFilter(key, value) {
+      filters[key] = value;
+      refreshAll();
+    }
+
+    function handleSearch(val) {
+      filters.search = val;
+      document.getElementById('clear-search-btn').classList.toggle('hidden', !val.trim());
+      syncControlStyles();
+      renderItems();
+    }
+
+    function clearSearch() {
+      filters.search = '';
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      syncControlStyles();
+      renderItems();
+    }
+
+    function setSort(val) {
+      sortBy = val;
+      renderItems();
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      syncControlStyles();
+      renderItems();
+    }
+
+    function resetAllFilters() {
+      filters = {
+        status: 'all',
+        type: 'all',
+        industry: 'all',
+        language: 'all',
+        genre: 'all',
+        search: ''
+      };
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      refreshAll();
+    }
+
+    // One-click Watched toggle
+    function toggleWatched(id) {
+      const item = titles.find(t => t.id === id);
+      if (!item) return;
+      item.status = item.status === 'watched' ? 'to-watch' : 'watched';
+      saveWatchlist();
+      renderStats();
+      renderItems();
+      showToast(
+        item.status === 'watched'
+          ? `Marked "${item.title}" as Watched`
+          : `Moved "${item.title}" back to To Watch`,
+        item.status === 'watched' ? 'success' : 'info'
+      );
+    }
+
+    // Delete a title
+    function deleteItem(id) {
+      const item = titles.find(t => t.id === id);
+      if (!item) return;
+      titles = titles.filter(t => t.id !== id);
+      saveWatchlist();
+      refreshAll();
+      showToast(`Removed "${item.title}" from CineVault`, 'info');
+    }
+
+    // Render genre checkboxes inside Add/Edit modal
+    function renderGenreCheckboxes(selectedGenres = []) {
+      const grid = document.getElementById('form-genres-grid');
+      grid.innerHTML = GENRE_CATALOG.map(genre => {
+        const checked = selectedGenres.includes(genre);
+        return `
+          <label class="cursor-pointer select-none">
+            <input type="checkbox" name="genres" value="${escapeAttr(genre)}" ${checked ? 'checked' : ''} class="peer sr-only" />
+            <span class="inline-block px-3 py-1.5 rounded-lg text-xs font-medium border border-stone-700 bg-black/45 text-stone-300 peer-checked:bg-amber-500 peer-checked:text-stone-950 peer-checked:border-amber-400 peer-checked:font-bold transition">
+              ${escapeHtml(genre)}
+            </span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    // Auto-default language based on active/selected industry tab
+    function applyIndustryLanguageDefault(industry) {
+      const langInput = document.getElementById('form-language');
+      if (industry === 'Bollywood') {
+        langInput.value = 'Hindi';
+      } else if (industry === 'Hollywood') {
+        langInput.value = 'English';
+      } else if (industry === 'Marathi Movies') {
+        langInput.value = 'Marathi';
+      } else if (industry === 'South Movies') {
+        if (!SOUTH_LANGUAGES.includes(langInput.value)) {
+          langInput.value = filters.language !== 'all' && SOUTH_LANGUAGES.includes(filters.language)
+            ? filters.language
+            : 'Tamil';
+        }
+      }
+    }
+
+    // Open Add or Edit modal
+    function openItemModal(editId = null) {
+      const modal = document.getElementById('item-modal');
+      const titleEl = document.getElementById('modal-title');
+
+      if (editId !== null) {
+        const item = titles.find(t => t.id === editId);
+        if (!item) return;
+        titleEl.innerHTML = `<i data-lucide="pencil" class="w-5 h-5 text-amber-400"></i><span>Edit Title</span>`;
+        document.getElementById('form-id').value = item.id;
+        document.getElementById('form-title').value = item.title;
+        document.getElementById('form-type').value = item.type;
+        document.getElementById('form-status').value = item.status;
+        document.getElementById('form-industry').value = item.industry;
+        document.getElementById('form-language').value = item.language;
+        document.getElementById('form-note').value = item.note || '';
+        renderGenreCheckboxes(item.genres || []);
+      } else {
+        titleEl.innerHTML = `<i data-lucide="plus-circle" class="w-5 h-5 text-amber-400"></i><span>Add New Title</span>`;
+        document.getElementById('form-id').value = '';
+        document.getElementById('form-title').value = '';
+        document.getElementById('form-type').value = filters.type !== 'all' ? filters.type : 'Movie';
+        document.getElementById('form-status').value = filters.status === 'watched' ? 'watched' : 'to-watch';
+        const chosenIndustry = filters.industry !== 'all' ? filters.industry : 'Hollywood';
+        document.getElementById('form-industry').value = chosenIndustry;
+
+        if (filters.language !== 'all') {
+          document.getElementById('form-language').value = filters.language;
+        } else if (chosenIndustry === 'Bollywood') {
+          document.getElementById('form-language').value = 'Hindi';
+        } else if (chosenIndustry === 'Marathi Movies') {
+          document.getElementById('form-language').value = 'Marathi';
+        } else if (chosenIndustry === 'South Movies') {
+          document.getElementById('form-language').value = 'Tamil';
+        } else {
+          document.getElementById('form-language').value = 'English';
+        }
+
+        document.getElementById('form-note').value = '';
+        renderGenreCheckboxes(filters.genre !== 'all' ? [filters.genre] : ['Drama']);
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+      setTimeout(() => document.getElementById('form-title').focus(), 50);
+    }
+
+    function closeItemModal() {
+      const modal = document.getElementById('item-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Save Add/Edit form
+    function saveItemForm(event) {
+      event.preventDefault();
+      const idVal = document.getElementById('form-id').value;
+      const titleText = document.getElementById('form-title').value.trim();
+      const typeVal = document.getElementById('form-type').value;
+      const statusVal = document.getElementById('form-status').value;
+      const industryVal = document.getElementById('form-industry').value;
+      const languageVal = document.getElementById('form-language').value.trim() || 'English';
+      const noteVal = document.getElementById('form-note').value.trim();
+      const selectedGenres = Array.from(document.querySelectorAll('#form-genres-grid input[name="genres"]:checked'))
+        .map(cb => cb.value);
+
+      if (!titleText) return;
+
+      const genresToSave = selectedGenres.length > 0 ? selectedGenres : ['Drama'];
+
+      if (idVal) {
+        const idx = titles.findIndex(t => t.id === Number(idVal));
+        if (idx !== -1) {
+          titles[idx] = {
+            ...titles[idx],
+            title: titleText,
+            type: typeVal,
+            status: statusVal,
+            industry: industryVal,
+            language: languageVal,
+            genres: genresToSave,
+            note: noteVal
+          };
+          showToast(`Updated "${titleText}"`, 'success');
+        }
+      } else {
+        const maxId = titles.reduce((max, t) => Math.max(max, Number(t.id) || 0), 0);
+        titles.unshift({
+          id: maxId + 1,
+          title: titleText,
+          type: typeVal,
+          status: statusVal,
+          industry: industryVal,
+          language: languageVal,
+          genres: genresToSave,
+          note: noteVal
+        });
+        showToast(`Added "${titleText}" to ${industryVal}`, 'success');
+      }
+
+      saveWatchlist();
+      closeItemModal();
+      refreshAll();
+    }
+
+    // Backup / Import / Reset modal helpers
+    function openDataModal() {
+      hideResetConfirm();
+      const modal = document.getElementById('data-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeDataModal() {
+      hideResetConfirm();
+      const modal = document.getElementById('data-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function showResetConfirm() {
+      document.getElementById('reset-confirm-box').classList.remove('hidden');
+      document.getElementById('reset-trigger-btn').classList.add('hidden');
+    }
+
+    function hideResetConfirm() {
+      document.getElementById('reset-confirm-box').classList.add('hidden');
+      document.getElementById('reset-trigger-btn').classList.remove('hidden');
+    }
+
+    function executeResetWatchlist() {
+      titles = JSON.parse(JSON.stringify(DEFAULT_TITLES));
+      saveWatchlist();
+      resetAllFilters();
+      closeDataModal();
+      showToast('Restored all 117 default titles from your notebook.', 'success');
+    }
+
+    function exportWatchlist() {
+      try {
+        const blob = new Blob([JSON.stringify(titles, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `cinevault-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        showToast('Exported watchlist JSON backup.', 'success');
+      } catch (err) {
+        console.error('Export failed:', err);
+        showToast('Failed to export JSON backup.', 'error');
+      }
+    }
+
+    function importWatchlist(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!Array.isArray(imported) || imported.length === 0) {
+            showToast('Invalid JSON backup file.', 'error');
+            return;
+          }
+          titles = imported.map((item, idx) => ({
+            id: Number(item.id) || idx + 1,
+            title: String(item.title || 'Untitled'),
+            type: item.type === 'Web Series' ? 'Web Series' : 'Movie',
+            industry: item.industry || 'Hollywood',
+            language: item.language || 'English',
+            genres: Array.isArray(item.genres) && item.genres.length > 0 ? item.genres : ['Drama'],
+            status: item.status === 'watched' ? 'watched' : 'to-watch',
+            note: String(item.note || '')
+          }));
+          saveWatchlist();
+          refreshAll();
+          closeDataModal();
+          showToast(`Imported ${titles.length} titles into CineVault.`, 'success');
+        } catch (err) {
+          console.error('Import error:', err);
+          showToast('Could not parse JSON file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // HTML escaping helpers
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(str) {
+      return String(str ?? '').replace(/'/g, "\\'");
+    }
+
+    // Refresh all UI components
+    function refreshAll() {
+      renderStats();
+      syncControlStyles();
+      renderIndustryTabs();
+      renderLanguagePills();
+      renderGenreChips();
+      renderItems();
+    }
+
+    // Close modals with Escape key
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeItemModal();
+        closeDataModal();
+      }
+    });
+
+    // Initialize application on load
+    window.addEventListener('DOMContentLoaded', () => {
+      loadWatchlist();
+      refreshAll();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
