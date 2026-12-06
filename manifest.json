@@ -1,0 +1,17 @@
+{
+  "name": "CineVault — Movie & Web Series Watchlist",
+  "short_name": "CineVault",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07050a",
+  "theme_color": "#100c16",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/744/744922.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
